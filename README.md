@@ -165,6 +165,7 @@ override. Data is not copied between databases.
 | Setting | Default | Description |
 |---|---|---|
 | `SGRID_URL` | `https://admin01.grid.example.com` | Admin Node base URL. Node FQDNs are built as `<node>.<domain of this URL>`. |
+| `NODE_DOMAIN_MAP` | *(empty)* | Per-site node domains, `prefix=domain` pairs separated by commas (e.g. `dc1=dc1.example.com,dc2=dc2.example.com`). Nodes whose name starts with a prefix get `<node>.<domain>`; the rest use the domain of `SGRID_URL`. Needed when the Grid Manager is published under a name in another domain (a load balancer alias, for example) or when sites have different domains. |
 | `SGRID_USER` / `SGRID_PASS` | `sgridmon` / *(empty)* | Grid user used by sgridmon |
 | `SGRID_API_VERSION` | `4` | Grid Management API version |
 | `SGRID_VERIFY_TLS` | `true` | Verify the Admin Node certificate. Set to `false` for self-signed certificates (legacy TLS is then tolerated too). |
@@ -175,6 +176,7 @@ override. Data is not copied between databases.
 | `BUCKET_POLL_INTERVAL` | `7200` | Seconds between per-bucket usage snapshots |
 | `BUCKET_RETENTION_DAYS` | `90` | How long bucket snapshots are kept |
 | `EC_OVERHEAD` | `1.5` | Physical/logical ratio shown in the tenants table (depends on your ILM policy) |
+| `COMPUTE_SERIALS_FILE` | `data/compute_serials.csv` | Optional CSV with the compute controller serial of each node, shown as **Compute S/N**. See [Compute serial numbers](#compute-serial-numbers). |
 | `DATABASE_URL` | bundled `db` service | SQLAlchemy async URL (`sqlite+aiosqlite:///./file.db` also works). Restart. |
 | `SECRET_KEY` | *(generated)* | Signs session cookies. Restart. |
 | `SESSION_COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS. Restart. |
@@ -188,6 +190,41 @@ not part of the config file:
 | `POSTGRES_PASSWORD` | `sgridmon` | Password for the bundled PostgreSQL |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *(generated)* | First admin, created when there are no users |
 | `SGRIDMON_BIND` / `SGRIDMON_PORT` | `127.0.0.1` / `8090` | Published address and port |
+
+## Compute serial numbers
+
+The Grid Management API and its metrics give the storage controller serial and the board
+serial of each appliance, but not the serial of the compute controller itself, which is
+the one asked for by support contracts and asset inventories. sgridmon can show it if you
+provide it as a CSV. It changes only when hardware is replaced, so collecting it once (and
+again after a replacement) is enough.
+
+The file is read from `COMPUTE_SERIALS_FILE` (default `data/compute_serials.csv`; with
+Docker Compose, put it in `./data/` next to `docker-compose.yml`, mounted read-only at
+`/app/data`). Columns, with a header row:
+
+```csv
+node,product_name,product_serial,board_serial,chassis_serial,status
+dc1-adm1,SG100,000000000001,XX0000000001,,ok
+dc1-sn1,SG6000-CN,000000000002,XX0000000002,,ok
+```
+
+`node` is the node name as shown in the Grid Manager (case-insensitive) and
+`product_serial` is the compute serial; the other columns are optional. A board serial
+from the CSV is only used when the grid does not report one. If the file is missing,
+the **Compute S/N** column stays empty and nothing else changes. It is re-read on every
+poll, so there is no need to restart.
+
+[`tools/collect_compute_serials.sh`](tools/collect_compute_serials.sh) builds the file:
+it connects to each node over ssh (usually from the primary Admin Node) and reads
+`/sys/class/dmi/id`. It only reads; `product_serial` normally needs root, so it uses
+`sudo -n` when not connecting as root.
+
+```sh
+./tools/collect_compute_serials.sh nodes.txt > data/compute_serials.csv
+```
+
+The demo grid includes generated compute serials, so the column shows in demo mode.
 
 ## How it works
 

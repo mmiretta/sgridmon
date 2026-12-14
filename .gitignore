@@ -9,3 +9,6 @@ venv/
 *.sqlite
 *.log
 config/
+# Site data (compute serials CSV)
+data/*
+!data/.gitkeep

@@ -52,6 +52,7 @@ services:
       SGRID_VERIFY_TLS: ${SGRID_VERIFY_TLS:-}
       SGRID_CA_BUNDLE: ${SGRID_CA_BUNDLE:-}
       SGRID_PROXY: ${SGRID_PROXY:-}
+      NODE_DOMAIN_MAP: ${NODE_DOMAIN_MAP:-}
       POLL_INTERVAL: ${POLL_INTERVAL:-}
       METRICS_INTERVAL: ${METRICS_INTERVAL:-}
       BUCKET_POLL_INTERVAL: ${BUCKET_POLL_INTERVAL:-}
@@ -66,6 +67,8 @@ services:
       # and make the directory writable by the container user first:
       #   mkdir -p config && sudo chown 10001 config
       - config:/app/config
+      # Optional compute serials CSV (see README, "Compute serial numbers").
+      - ./data:/app/data:ro
     ports:
       - "${SGRIDMON_BIND:-127.0.0.1}:${SGRIDMON_PORT:-8090}:8000"
     security_opt:

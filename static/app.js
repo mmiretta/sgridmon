@@ -1655,6 +1655,7 @@ function renderHardware(hw) {
     rows.push(`<div class="hw-row"><span class="label">Model</span><span class="value"><span class="hw-model">${escHtml(hw.model)}</span></span></div>`);
   }
   if (hw.vendor)             rows.push(`<div class="hw-row"><span class="label">Vendor</span><span class="value">${escHtml(hw.vendor)}</span></div>`);
+  if (hw.compute_serial)     rows.push(`<div class="hw-row"><span class="label">Compute S/N</span><span class="value">${escHtml(hw.compute_serial)}</span></div>`);
   if (hw.board_serial)       rows.push(`<div class="hw-row"><span class="label">Board S/N</span><span class="value">${escHtml(hw.board_serial)}</span></div>`);
   if (hw.storage_chassis_serial) rows.push(`<div class="hw-row"><span class="label">Storage S/N</span><span class="value">${escHtml(hw.storage_chassis_serial)}</span></div>`);
   if (hw.bios_version)       rows.push(`<div class="hw-row"><span class="label">BIOS</span><span class="value">${escHtml(hw.bios_version)}</span></div>`);
@@ -2613,6 +2614,7 @@ const INV_COLS = [
   { key: 'storagePct',     label: 'Used %' },
   { key: 'alertCount',     label: 'Alerts' },
   { key: 'model',          label: 'Model' },
+  { key: 'computeSerial',  label: 'Compute S/N' },
   { key: 'boardSerial',    label: 'Board S/N' },
   { key: 'storageSerial',  label: 'Storage S/N' },
   { key: 'bios',           label: 'BIOS' },
@@ -2635,6 +2637,7 @@ function nodeToInvRow(n) {
     storagePct:    typeof n.storagePct === 'number' ? n.storagePct : '',
     alertCount:    n.alertCount || 0,
     model:         hw.model || '',
+    computeSerial: hw.compute_serial || '',
     boardSerial:   hw.board_serial || '',
     storageSerial: hw.storage_chassis_serial || '',
     bios:          hw.bios_version || '',
@@ -2712,6 +2715,7 @@ function renderInventory() {
       <td style="text-align:right">${usedPct}</td>
       <td style="text-align:right">${alerts}</td>
       <td>${escHtml(r.model)}</td>
+      <td>${escHtml(r.computeSerial)}</td>
       <td>${escHtml(r.boardSerial)}</td>
       <td>${escHtml(r.storageSerial)}</td>
       <td>${escHtml(r.bios)}</td>

@@ -1,4 +1,5 @@
 import asyncio
+import csv
 import json
 import logging
 import socket
@@ -18,6 +19,51 @@ def _domain_from_base_url() -> str:
     parsed = urlparse(config.SGRID_URL)
     parts = parsed.netloc.split(".")
     return ".".join(parts[1:]) if len(parts) > 1 else parsed.netloc
+
+
+def _node_domain_map() -> list[tuple[str, str]]:
+    """NODE_DOMAIN_MAP ("prefix=domain,prefix=domain") as (prefix, domain) pairs, longest
+    prefix first."""
+    pairs = []
+    for item in (getattr(config, "NODE_DOMAIN_MAP", "") or "").split(","):
+        prefix, sep, domain = item.partition("=")
+        if sep and prefix.strip() and domain.strip():
+            pairs.append((prefix.strip().lower(), domain.strip().strip(".")))
+    return sorted(pairs, key=lambda p: -len(p[0]))
+
+
+def _node_domain(node_name: str) -> str:
+    """DNS domain of a node: the first NODE_DOMAIN_MAP prefix that matches its name, or
+    the domain of SGRID_URL. Useful when the Grid Manager is published under a name in a
+    different domain than the nodes, or when each site has its own domain."""
+    name = (node_name or "").lower()
+    for prefix, domain in _node_domain_map():
+        if name.startswith(prefix):
+            return domain
+    return _domain_from_base_url()
+
+
+def _load_compute_serials() -> dict[str, dict]:
+    """Compute controller serials, keyed by lower-case node name.
+
+    The Grid Management API and its metrics expose the storage controller serial but not
+    the compute controller one, so it can be supplied as a CSV (see README, "Compute
+    serial numbers"). A missing file just disables the column."""
+    if config.DEMO:
+        import demo
+        return demo.compute_serials()
+    path = getattr(config, "COMPUTE_SERIALS_FILE", "") or ""
+    if not path:
+        return {}
+    try:
+        with open(path, newline="") as f:
+            return {r["node"].strip().lower(): r for r in csv.DictReader(f)
+                    if (r.get("node") or "").strip()}
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        logger.warning("Compute serials file %s unreadable: %s", path, e)
+        return {}
 
 
 def _resolve_ip(fqdn: str) -> str | None:
@@ -154,7 +200,7 @@ def _build_snapshot(topology: dict, node_health_resp: dict, alerts_resp: dict) -
         node_alerts.sort(key=lambda a: -_severity_rank(a["severity"]))
 
         node_name = nh.get("name", "")
-        domain = _domain_from_base_url()
+        domain = _node_domain(node_name)
         fqdn = f"{node_name}.{domain}" if node_name and domain else ""
 
         nodes.append({
@@ -288,6 +334,7 @@ def _do_poll() -> dict:
         logger.warning("Per-node storage query failed: %s", e)
 
     hw_by_node = _fetch_hardware(_client)
+    serials = _load_compute_serials()
 
     snapshot = _build_snapshot(topology, node_health, alerts)
     for node in snapshot.get("nodes", []):
@@ -296,6 +343,14 @@ def _do_poll() -> dict:
         hw = hw_by_node.get(node["id"])
         if hw:
             node["hardware"] = hw
+        cs = serials.get((node.get("name") or "").lower())
+        if cs and (cs.get("product_serial") or "").strip():
+            h = node.setdefault("hardware", {})
+            h["compute_serial"] = cs["product_serial"].strip()
+            if not h.get("board_serial") and (cs.get("board_serial") or "").strip():
+                h["board_serial"] = cs["board_serial"].strip()
+            if not h.get("model") and (cs.get("product_name") or "").strip():
+                h["model"] = cs["product_name"].strip()
     return snapshot
 
 

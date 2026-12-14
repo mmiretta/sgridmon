@@ -463,6 +463,19 @@ class DemoClient:
         return _range(promql, start, end, step)
 
 
+_serial_rng = random.Random(20261214)
+for _n in NODES:
+    _n["compute_serial"] = f"{_serial_rng.randint(10**11, 10**12 - 1)}"
+
+
+def compute_serials() -> dict[str, dict]:
+    """Same shape as the compute serials CSV (see poller._load_compute_serials)."""
+    return {n["name"].lower(): {"node": n["name"], "product_name": n["model"],
+                                "product_serial": n["compute_serial"],
+                                "board_serial": n["board_serial"]}
+            for n in NODES}
+
+
 def ip_for(fqdn: str) -> str | None:
     return _IPS.get(fqdn.split(".", 1)[0])
 

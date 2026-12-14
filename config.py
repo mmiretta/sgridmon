@@ -63,6 +63,11 @@ FIELDS: list[Field] = [
     Field("SGRID_PROXY", "SGRID_PROXY", "StorageGRID", "url", "",
           "Optional proxy for StorageGRID API calls only, e.g. http://proxy.example.com:3128",
           optional=True),
+    Field("NODE_DOMAIN_MAP", "NODE_DOMAIN_MAP", "StorageGRID", "str", "",
+          "Optional per-site DNS domains for node FQDNs, as prefix=domain pairs separated by "
+          "commas, e.g. dc1=dc1.example.com,dc2=dc2.example.com. A node whose name starts with "
+          "a prefix gets <node>.<domain>; other nodes use the domain of SGRID_URL.",
+          optional=True),
     Field("SGRIDMON_DEMO", "DEMO", "StorageGRID", "bool", False,
           "Demo mode: serve a synthetic 3-site grid instead of contacting StorageGRID.",
           restart=True),
@@ -79,6 +84,11 @@ FIELDS: list[Field] = [
     Field("EC_OVERHEAD", "EC_OVERHEAD", "Display", "float", 1.5,
           "Physical/logical ratio shown in the tenants table (depends on your ILM policy: "
           "erasure coding 4+2 = 1.5, two replicas = 2.0, ...)."),
+    Field("COMPUTE_SERIALS_FILE", "COMPUTE_SERIALS_FILE", "Display", "str",
+          "data/compute_serials.csv",
+          "Optional CSV with the compute controller serial of each node (columns: node, "
+          "product_name, product_serial, board_serial). Shown as Compute S/N when present.",
+          optional=True),
     # ── Web / auth ──
     Field("SECRET_KEY", "SECRET_KEY", "Web / auth", "secret", "",
           "Key used to sign session cookies. Changing it signs everybody out.",
@@ -296,12 +306,14 @@ SGRID_API_VERSION: str
 SGRID_VERIFY_TLS: bool
 SGRID_CA_BUNDLE: str
 SGRID_PROXY: str
+NODE_DOMAIN_MAP: str
 DEMO: bool
 POLL_INTERVAL: int
 METRICS_INTERVAL: int
 BUCKET_POLL_INTERVAL: int
 BUCKET_RETENTION_DAYS: int
 EC_OVERHEAD: float
+COMPUTE_SERIALS_FILE: str
 SECRET_KEY: str
 SESSION_COOKIE_SECURE: bool
 DATABASE_URL: str
